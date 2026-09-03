@@ -1,14 +1,21 @@
 from agents import QLearningAgent
-from environments import NumberLineEnv
+from environments import KeyDoorEnv, NumberLineEnv
+from metrics import Metrics
 
-env = NumberLineEnv()
-agent = QLearningAgent()
+# env = NumberLineEnv()
+# agent = QLearningAgent(actions=(-1, 1))
+env = KeyDoorEnv()
+agent = QLearningAgent(actions=(0, 1, 2, 3))
+metrics = Metrics()
 
 for episode in range(1000):
     obs = env.reset()
-    state = obs["position"]
+    state = obs["state"]
 
     done = False
+    episode_return = 0
+    episode_length = 0
+    success = False
 
     while not done:
         # Agent chooses action
@@ -16,7 +23,12 @@ for episode in range(1000):
 
         # Environment applies action and returns what happened
         next_obs, reward, done, info = env.step(action)
-        next_state = next_obs["position"]
+        episode_length = info["steps"]
+        success = info["success"]
+        next_state = next_obs["state"]
+
+        # Total reward during this episode
+        episode_return += reward
 
         # Update Q-value for the state/action we just experienced
         agent.learn(
@@ -28,6 +40,15 @@ for episode in range(1000):
 
     # Explore less as agent becomes more experienced
     agent.epsilon = max(0.01, agent.epsilon * 0.995)
+
+    metrics.log_episode(
+        episode=episode,
+        episode_return=episode_return,
+        episode_length=episode_length,
+        success=success,
+        epsilon=agent.epsilon,
+    )
+metrics.close()
 
 print("Learned Q values:")
 
